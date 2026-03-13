@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pelada">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Turma Raça</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script>
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyA_w7o8eG0MNIxNTXpdkuop5jG0GYKVZgk",
+  authDomain:        "app-rachao-atl.firebaseapp.com",
+  projectId:         "app-rachao-atl",
+  storageBucket:     "app-rachao-atl.firebasestorage.app",
+  messagingSenderId: "846597232230",
+  appId:             "1:846597232230:web:710ca88e41566b25d7bfa7"
+};
+const ADMIN_EMAILS = ["eduhermann@gmail.com"];
+const APP_NAME = "Turma Raça";
+</script>
+
+<style>
+:root {
+  --accent: #ff6600;
+  --primary: #111;
+  --bg: #f0f0ee;
+  --white: #fff;
+  --radius: 14px;
+  --nav-h: 64px;
+  --hdr-h: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin:0; padding:0; background:var(--bg); font-family:'Barlow',sans-serif; color:var(--primary); overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+#splash { position:fixed; inset:0; background:var(--primary); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; gap:16px; }
+#splash h1 { font-family:'Barlow Condensed',sans-serif; font-size:2.5rem; font-weight:900; color:var(--accent); letter-spacing:3px; text-transform:uppercase; margin:0; }
+#splash p { color:#666; font-size:.85rem; letter-spacing:2px; margin:0; }
+.spinner { width:36px; height:36px; border:3px solid #333; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+
+#login-screen { display:none; position:fixed; inset:0; background:var(--primary); flex-direction:column; align-items:center; justify-content:center; z-index:1000; padding:24px; overflow-y:auto; }
+#login-screen.show { display:flex; }
+.login-box { width:100%; max-width:360px; }
+.login-logo { font-family:'Barlow Condensed',sans-serif; font-size:2.8rem; font-weight:900; color:var(--accent); letter-spacing:3px; text-transform:uppercase; text-align:center; margin-bottom:6px; }
+.login-sub { text-align:center; color:#555; font-size:.8rem; letter-spacing:2px; margin-bottom:28px; text-transform:uppercase; }
+.login-btn-visitor { width:100%; background:var(--white); color:var(--primary); border:none; border-radius:14px; padding:17px; font-family:'Barlow Condensed',sans-serif; font-size:1.3rem; font-weight:900; letter-spacing:1px; text-transform:uppercase; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+.login-divider { display:flex; align-items:center; gap:10px; margin:20px 0 14px; }
+.login-divider::before, .login-divider::after { content:''; flex:1; height:1px; background:#2a2a2a; }
+.login-divider span { color:#444; font-size:.75rem; letter-spacing:1px; font-weight:600; }
+.login-label { display:block; color:#888; font-size:.75rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+.login-input { width:100%; background:#1a1a1a; border:2px solid #333; border-radius:10px; color:white; padding:14px 16px; font-size:1rem; font-family:'Barlow',sans-serif; margin-bottom:14px; -webkit-appearance:none; }
+.login-input:focus { outline:none; border-color:var(--accent); }
+.login-input::placeholder { color:#555; }
+.login-btn-admin { width:100%; background:#333; color:#aaa; border:2px solid #444; border-radius:12px; padding:14px; font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
+.login-err { color:#ff4444; font-size:.85rem; text-align:center; margin-top:10px; min-height:20px; font-weight:600; }
+
+.app-header { position:fixed; top:0; left:0; right:0; height:calc(var(--hdr-h) + var(--safe-top)); padding-top:var(--safe-top); background:var(--primary); border-bottom:3px solid var(--accent); display:flex; align-items:center; justify-content:space-between; padding-left:16px; padding-right:16px; z-index:100; }
+.app-header h1 { font-family:'Barlow Condensed',sans-serif; font-size:1.55rem; font-weight:900; color:var(--accent); margin:0; letter-spacing:2px; text-transform:uppercase; }
+.header-right { display:flex; gap:6px; align-items:center; }
+.btn-icon { background:rgba(255,255,255,.08); border:none; color:white; font-size:1.1rem; width:36px; height:36px; border-radius:9px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.admin-badge { background:var(--accent); color:white; font-family:'Barlow Condensed',sans-serif; font-size:.7rem; font-weight:800; padding:3px 8px; border-radius:5px; letter-spacing:1px; text-transform:uppercase; }
+.viewer-badge { background:#333; color:#aaa; font-family:'Barlow Condensed',sans-serif; font-size:.7rem; font-weight:700; padding:3px 8px; border-radius:5px; letter-spacing:1px; text-transform:uppercase; }
+
+.app-body { padding-top:calc(var(--hdr-h) + var(--safe-top) + 12px); padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 16px); min-height:100vh; }
+.screen { display:none; padding:0 12px; animation:fadeIn .2s ease; }
+.screen.active { display:block; }
+
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; height:calc(var(--nav-h) + var(--safe-bottom)); background:var(--primary); border-top:3px solid var(--accent); display:flex; align-items:flex-start; padding-top:6px; z-index:100; }
+.nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; cursor:pointer; padding:6px 4px; color:#555; font-family:'Barlow Condensed',sans-serif; font-size:.7rem; letter-spacing:.5px; text-transform:uppercase; font-weight:700; position:relative; }
+.nav-icon { font-size:1.5rem; line-height:1; }
+.nav-btn.active { color:var(--accent); }
+.nav-btn.active::after { content:''; position:absolute; top:-6px; left:50%; transform:translateX(-50%); width:32px; height:3px; background:var(--accent); border-radius:0 0 3px 3px; }
+.nav-btn.admin-only { display:none; }
+.nav-btn.admin-only.visible { display:flex; }
+
+.card { background:var(--white); border-radius:var(--radius); padding:16px; margin-bottom:14px; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+.card-title { font-family:'Barlow Condensed',sans-serif; font-size:1.3rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid var(--accent); padding-bottom:6px; margin:0 0 14px 0; }
+
+.tab-row { display:flex; gap:6px; margin-bottom:14px; }
+.tab-btn { flex:1; padding:9px 4px; border:2px solid #eee; border-radius:9px; background:white; font-family:'Barlow Condensed',sans-serif; font-size:.85rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; cursor:pointer; color:#999; }
+.tab-btn.active { border-color:var(--accent); color:var(--accent); background:#fff7f0; }
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+
+.class-table { width:100%; border-collapse:collapse; font-size:.85rem; }
+.class-table th { background:#1a1a1a; color:var(--accent); padding:9px 5px; font-family:'Barlow Condensed',sans-serif; font-size:.8rem; font-weight:700; text-align:center; }
+.class-table td { padding:10px 5px; text-align:center; font-weight:600; border-bottom:1px solid #f0f0f0; }
+.class-table tr:last-child td { border-bottom:none; }
+.td-left { text-align:left !important; }
+.tdot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+
+.stat-row { display:flex; align-items:center; padding:12px 0; border-bottom:1px solid #f0f0f0; gap:10px; }
+.stat-row:last-child { border-bottom:none; }
+.stat-rank { font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:900; color:#ccc; width:22px; text-align:center; flex-shrink:0; }
+.stat-rank.gold { color:#f0b429; } .stat-rank.silver { color:#9aa5b4; } .stat-rank.bronze { color:#c47f17; }
+.stat-info { flex:1; min-width:0; }
+.stat-name { font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.stat-values { display:flex; gap:12px; align-items:center; flex-shrink:0; }
+.stat-val { text-align:center; min-width:32px; }
+.stat-val-num { font-family:'Barlow Condensed',sans-serif; font-size:1.2rem; font-weight:900; line-height:1; }
+.stat-val-label { font-size:.6rem; color:#aaa; text-transform:uppercase; letter-spacing:.3px; font-weight:600; }
+
+.res-item { padding:12px 0; border-bottom:1px solid #f0f0f0; }
+.res-item:last-child { border-bottom:none; }
+.res-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.res-round { font-size:.75rem; color:#aaa; font-weight:600; letter-spacing:.5px; }
+.res-actions { display:flex; gap:6px; }
+.res-placar-row { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.res-team { font-family:'Barlow Condensed',sans-serif; font-size:.95rem; font-weight:700; text-transform:uppercase; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.res-score { color:white; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:900; padding:2px 10px; border-radius:5px; min-width:30px; text-align:center; flex-shrink:0; background:#555; }
+.res-x { font-family:'Barlow Condensed',sans-serif; font-weight:700; color:#ccc; font-size:.85rem; flex-shrink:0; }
+
+.form-label { display:block; font-weight:600; font-size:.75rem; letter-spacing:.5px; margin-bottom:5px; color:#777; text-transform:uppercase; }
+.form-input { border:2px solid #e8e8e8; border-radius:10px; padding:13px 14px; width:100%; font-family:'Barlow',sans-serif; font-size:1rem; background:#fafafa; color:var(--primary); -webkit-appearance:none; }
+.form-input:focus { outline:none; border-color:var(--accent); background:white; }
+.field { margin-bottom:14px; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+.btn-primary { background:var(--accent); color:white; border:none; border-radius:12px; padding:15px; font-family:'Barlow Condensed',sans-serif; font-size:1.2rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; width:100%; cursor:pointer; }
+.btn-secondary { background:#222; color:white; border:none; border-radius:12px; padding:13px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; width:100%; cursor:pointer; margin-top:8px; }
+.btn-outline { background:white; border:2px solid var(--accent); color:var(--accent); border-radius:10px; padding:10px 16px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; cursor:pointer; width:100%; }
+.btn-mini { padding:6px 10px; border:1px solid #ddd; border-radius:7px; background:white; font-size:.85rem; cursor:pointer; }
+
+.player-item { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f0f0f0; }
+.player-item:last-child { border-bottom:none; }
+.player-name { font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:700; }
+.pos-tag { display:inline-block; background:#eee; color:#666; font-size:.65rem; font-weight:700; padding:2px 7px; border-radius:4px; margin-left:6px; letter-spacing:.5px; }
+
+.time-bloco { border:2px solid #eee; border-radius:12px; margin-bottom:12px; overflow:hidden; }
+.time-bloco-header { display:flex; align-items:center; gap:8px; padding:10px 12px; background:#f8f8f8; border-bottom:1px solid #eee; }
+.time-bloco-cor { width:32px; height:32px; border-radius:7px; flex-shrink:0; cursor:pointer; border:2px solid rgba(0,0,0,.15); padding:1px; }
+.time-bloco-nome { font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; flex:1; border:none; background:transparent; color:var(--primary); }
+.time-bloco-nome:focus { outline:none; }
+.time-bloco-body { padding:10px 12px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; min-height:28px; margin-bottom:8px; }
+.chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-family:'Barlow Condensed',sans-serif; font-size:.85rem; font-weight:700; cursor:pointer; color:white; }
+.btn-add-jog { font-size:.8rem; font-weight:700; color:var(--accent); background:none; border:2px dashed var(--accent); border-radius:20px; padding:4px 12px; cursor:pointer; font-family:'Barlow Condensed',sans-serif; }
+
+.confronto-row { display:flex; align-items:center; gap:6px; margin-bottom:8px; background:#f8f8f8; border-radius:10px; padding:8px 10px; }
+.confronto-x { font-family:'Barlow Condensed',sans-serif; font-weight:900; color:#aaa; flex-shrink:0; }
+.remove-btn { background:none; border:none; font-size:1.1rem; cursor:pointer; padding:0 2px; flex-shrink:0; }
+
+.gol-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; background:#f8f8f8; border-radius:10px; padding:8px 10px; }
+.gol-card { background:#f8f8f8; border-radius:10px; padding:12px; margin-bottom:10px; }
+.gol-card-hdr { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:1rem; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #eee; text-transform:uppercase; letter-spacing:1px; }
+.gol-row-item { margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #eee; }
+.gol-row-item:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+.gol-row-name { font-size:.85rem; font-weight:600; margin-bottom:6px; color:#444; }
+.gol-row-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:500; align-items:flex-end; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:white; width:100%; border-radius:20px 20px 0 0; padding:20px; max-height:75vh; display:flex; flex-direction:column; }
+.modal-title { font-family:'Barlow Condensed',sans-serif; font-size:1.3rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:14px; }
+.modal-list { overflow-y:auto; flex:1; }
+.modal-row { display:flex; align-items:center; justify-content:space-between; padding:12px 4px; border-bottom:1px solid #f5f5f5; cursor:pointer; user-select:none; }
+.modal-row:last-child { border-bottom:none; }
+.mcheck { width:24px; height:24px; border-radius:7px; border:2px solid #ddd; display:flex; align-items:center; justify-content:center; font-size:.9rem; flex-shrink:0; }
+.mcheck.on { background:var(--accent); border-color:var(--accent); color:white; }
+
+.sync-row { display:flex; align-items:center; gap:6px; font-size:.75rem; color:#aaa; font-weight:600; }
+.sync-dot { width:8px; height:8px; border-radius:50%; background:#aaa; flex-shrink:0; }
+.sync-dot.green { background:#27ae60; } .sync-dot.orange { background:var(--accent); }
+.section-label { font-family:'Barlow Condensed',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#aaa; margin:18px 0 8px 2px; }
+.toast { position:fixed; bottom:calc(var(--nav-h) + var(--safe-bottom) + 16px); left:50%; transform:translateX(-50%) translateY(20px); background:#1a1a1a; color:white; padding:12px 20px; border-radius:30px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; white-space:nowrap; z-index:300; opacity:0; transition:all .3s cubic-bezier(.22,.68,0,1.2); border-left:3px solid var(--accent); box-shadow:0 8px 24px rgba(0,0,0,.3); pointer-events:none; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.empty { text-align:center; color:#bbb; padding:24px 0; font-family:'Barlow Condensed',sans-serif; font-size:1rem; }
+hr { border:none; border-top:1px solid #eee; margin:16px 0; }
+.freq-pill { display:inline-flex; align-items:baseline; gap:2px; background:#f0f4ff; color:#3a7bd5; font-family:'Barlow Condensed',sans-serif; font-size:.95rem; font-weight:800; padding:3px 9px; border-radius:20px; }
+.freq-pill.zero { background:#f5f5f5; color:#ccc; }
+#offline-badge { display:none; position:fixed; top:calc(var(--hdr-h) + var(--safe-top) + 6px); left:50%; transform:translateX(-50%); background:#333; color:#fff; font-family:'Barlow Condensed',sans-serif; font-size:.85rem; padding:5px 14px; border-radius:20px; z-index:200; }
+#offline-badge.show { display:block; }
+#install-banner { display:none; position:fixed; top:0; left:0; right:0; background:var(--accent); color:white; padding:12px 16px; z-index:600; align-items:center; gap:10px; }
+#install-banner.show { display:flex; }
+#install-banner p { flex:1; margin:0; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; }
+#install-banner p small { font-weight:400; font-size:.8rem; display:block; opacity:.85; }
+.banner-btn { background:white; color:var(--accent); border:none; border-radius:8px; padding:8px 14px; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:.95rem; cursor:pointer; }
+.banner-close { background:none; border:none; color:white; font-size:1.2rem; cursor:pointer; }
+
+/* CONFIG SCREEN */
+.cfg-time-row { display:flex; align-items:center; gap:10px; background:#f8f8f8; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+.cfg-time-cor { width:36px; height:36px; border-radius:8px; border:2px solid rgba(0,0,0,.15); padding:1px; cursor:pointer; flex-shrink:0; }
+.cfg-time-nome { flex:1; border:none; background:transparent; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:var(--primary); }
+.cfg-time-nome:focus { outline:none; }
+.cfg-del { background:none; border:none; font-size:1.1rem; cursor:pointer; flex-shrink:0; }
+.nav-btn.admin-only.visible { display:flex; }
+
+
+/* FREQUÊNCIA */
+.freq-bar-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0; }
+.freq-pct { font-family:'Barlow Condensed',sans-serif; font-size:.95rem; font-weight:900; }
+.freq-sub { font-size:.65rem; color:#aaa; font-weight:600; letter-spacing:.3px; white-space:nowrap; }
+.freq-green-hi  { color:#1b7a2e; }
+.freq-green-lo  { color:#1565c0; }
+.freq-yellow    { color:#b8860b; }
+.freq-orange    { color:#cc5500; }
+.freq-red       { color:#c0392b; }
+
+/* ESCALAÇÃO LISTA (rodada form) */
+.esc-list { list-style:none; margin:0 0 8px 0; padding:0; }
+.esc-list li { display:flex; align-items:center; gap:8px; padding:7px 8px; border-bottom:1px solid #f0f0f0; font-size:.9rem; }
+.esc-list li:last-child { border-bottom:none; }
+.esc-pos-tag { font-size:.65rem; font-weight:800; padding:2px 6px; border-radius:4px; background:#eee; color:#555; letter-spacing:.5px; flex-shrink:0; }
+.esc-pos-tag.G  { background:#eee; color:#555; }
+.esc-pos-tag.DF { background:#eee; color:#555; }
+.esc-pos-tag.MC { background:#eee; color:#555; }
+.esc-pos-tag.AT { background:#eee; color:#555; }
+.esc-nome { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:.95rem; flex:1; }
+
+/* MODAL ESCALAÇÃO (resultados) */
+.esc-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:600; align-items:flex-end; }
+.esc-modal-overlay.show { display:flex; }
+.esc-modal-box { background:white; width:100%; border-radius:20px 20px 0 0; padding:20px; max-height:82vh; display:flex; flex-direction:column; }
+.esc-modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.esc-modal-title { font-family:'Barlow Condensed',sans-serif; font-size:1.4rem; font-weight:900; text-transform:uppercase; letter-spacing:1px; }
+.esc-modal-close { background:#eee; border:none; border-radius:50%; width:32px; height:32px; font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.esc-modal-body { overflow-y:auto; flex:1; }
+.esc-time-bloco { margin-bottom:16px; border-radius:12px; overflow:hidden; border:2px solid #eee; }
+.esc-time-hdr { padding:10px 14px; display:flex; align-items:center; gap:8px; }
+.esc-time-dot { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+.esc-time-nome { font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:900; text-transform:uppercase; letter-spacing:1px; }
+.esc-time-count { font-size:.75rem; color:#999; font-weight:600; margin-left:auto; }
+.btn-ver-esc { background:none; border:1px solid #ddd; border-radius:7px; padding:4px 10px; font-size:.8rem; cursor:pointer; color:#666; font-family:'Barlow Condensed',sans-serif; font-weight:700; letter-spacing:.5px; white-space:nowrap; }
+.btn-ver-esc:active { background:#f0f0f0; }
+
+
+/* LOGIN TABS */
+.login-tabs { display:flex; gap:0; margin-bottom:20px; border-radius:12px; overflow:hidden; border:2px solid #2a2a2a; }
+.login-tab { flex:1; padding:11px 4px; background:transparent; border:none; color:#555; font-family:'Barlow Condensed',sans-serif; font-size:.95rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all .2s; }
+.login-tab.active { background:var(--accent); color:white; }
+.login-panel { display:none; }
+.login-panel.active { display:block; }
+
+/* ATLETA BADGE */
+.atleta-badge { background:#1565c0; color:white; font-family:'Barlow Condensed',sans-serif; font-size:.7rem; font-weight:800; padding:3px 8px; border-radius:5px; letter-spacing:1px; text-transform:uppercase; }
+
+/* SCREEN PERFIL */
+.perfil-hero { background:var(--primary); border-radius:var(--radius); padding:20px; margin-bottom:14px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.perfil-avatar { width:64px; height:64px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:900; color:white; font-family:'Barlow Condensed',sans-serif; }
+.perfil-name { font-family:'Barlow Condensed',sans-serif; font-size:1.5rem; font-weight:900; color:white; letter-spacing:1px; text-transform:uppercase; }
+.perfil-pos { background:#333; color:#aaa; font-family:'Barlow Condensed',sans-serif; font-size:.75rem; font-weight:700; padding:3px 10px; border-radius:20px; letter-spacing:1px; }
+.perfil-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:4px; width:100%; }
+.perfil-stat { background:#1a1a1a; border-radius:10px; padding:12px 8px; text-align:center; }
+.perfil-stat-num { font-family:'Barlow Condensed',sans-serif; font-size:1.6rem; font-weight:900; color:var(--accent); line-height:1; }
+.perfil-stat-label { font-size:.65rem; color:#666; text-transform:uppercase; letter-spacing:.5px; font-weight:600; margin-top:3px; }
+
+/* PRESENÇA */
+.presenca-card { border-radius:var(--radius); overflow:hidden; margin-bottom:14px; border:2px solid #eee; }
+.presenca-hdr { padding:14px 16px; background:#f8f8f8; border-bottom:2px solid #eee; }
+.presenca-rodada { font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:900; text-transform:uppercase; letter-spacing:1px; }
+.presenca-data { font-size:.8rem; color:#aaa; font-weight:600; margin-top:2px; }
+.presenca-body { padding:14px 16px; background:white; }
+.presenca-status { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:.85rem; font-weight:600; }
+.status-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.presenca-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.btn-confirmar { background:#27ae60; color:white; border:none; border-radius:10px; padding:12px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
+.btn-recusar { background:#eee; color:#888; border:none; border-radius:10px; padding:12px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
+.btn-confirmar.ativo { background:#27ae60; box-shadow:0 0 0 3px #27ae6040; }
+.btn-recusar.ativo { background:#e74c3c; color:white; box-shadow:0 0 0 3px #e74c3c40; }
+.confirmados-lista { font-size:.82rem; color:#666; margin-top:10px; padding-top:10px; border-top:1px solid #f0f0f0; line-height:1.8; }
+.confirmados-lista strong { color:#27ae60; }
+.confirmados-lista .rec { color:#e74c3c; }
+
+</style>
+
+<!-- SPLASH -->
+<div id="splash">
+  <h1 id="splash-title">⚽ Pelada</h1>
+  <div class="spinner"></div>
+  <p>CARREGANDO...</p>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo" id="login-logo">⚽ Pelada</div>
+    <div class="login-sub" id="login-sub">Pelada FC</div>
+    <button class="login-btn-visitor" id="btn-visitante">👁️ VER O CAMPEONATO</button>
+    <div class="login-divider"><span>entrar com conta</span></div>
+    <div class="login-tabs">
+      <button class="login-tab active" id="tab-atleta-btn">👟 Atleta</button>
+      <button class="login-tab" id="tab-admin-btn">🔑 Admin</button>
+    </div>
+
+    <!-- PAINEL ATLETA -->
+    <div class="login-panel active" id="panel-atleta">
+      <label class="login-label">E-mail</label>
+      <input type="email" id="atleta-email" class="login-input" placeholder="seu@email.com" autocomplete="email">
+      <label class="login-label">Senha</label>
+      <input type="password" id="atleta-senha" class="login-input" placeholder="••••••••" autocomplete="current-password">
+      <button class="login-btn-visitor" id="btn-login-atleta" style="margin-bottom:10px">ENTRAR</button>
+      <div id="panel-cadastro" style="display:none">
+        <div class="login-divider"><span>criar conta nova</span></div>
+        <label class="login-label">Nome completo</label>
+        <input type="text" id="atleta-nome-cad" class="login-input" placeholder="Seu nome">
+        <label class="login-label">Confirmar senha</label>
+        <input type="password" id="atleta-senha2" class="login-input" placeholder="••••••••">
+        <button class="login-btn-visitor" id="btn-cadastrar-atleta" style="margin-bottom:10px;background:#1565c0">CRIAR CONTA</button>
+      </div>
+      <button id="btn-toggle-cadastro" style="background:none;border:none;color:#555;font-size:.85rem;width:100%;text-align:center;cursor:pointer;padding:4px">
+        Não tem conta? <span style="color:var(--accent);font-weight:700">Criar conta</span>
+      </button>
+    </div>
+
+    <!-- PAINEL ADMIN -->
+    <div class="login-panel" id="panel-admin">
+      <label class="login-label">E-mail</label>
+      <input type="email" id="login-email" class="login-input" placeholder="seu@email.com" autocomplete="email">
+      <label class="login-label">Senha</label>
+      <input type="password" id="login-senha" class="login-input" placeholder="••••••••" autocomplete="current-password">
+      <button class="login-btn-admin" id="btn-login-admin">🔑 ENTRAR COMO ADMIN</button>
+    </div>
+
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- INSTALL -->
+<div id="install-banner">
+  <p>⚽ Instalar app<small>Acesso rápido na tela inicial</small></p>
+  <button class="banner-btn" id="btn-install">INSTALAR</button>
+  <button class="banner-close" id="btn-close-banner">✕</button>
+</div>
+<div id="offline-badge">📵 Sem conexão</div>
+
+<!-- HEADER -->
+<header class="app-header">
+  <h1 id="app-header-title">⚽ Pelada</h1>
+  <div class="header-right">
+    <span id="role-badge" class="viewer-badge">VISITANTE</span>
+    <button class="btn-icon" id="btn-logout" style="display:none;font-size:.7rem;font-weight:800;letter-spacing:.5px;width:auto;padding:0 10px;font-family:'Barlow Condensed',sans-serif">→ SAIR</button>
+  </div>
+</header>
+
+<!-- APP BODY -->
+<div class="app-body">
+
+  <!-- DASHBOARD -->
+  <div id="screen-dash" class="screen active">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="card-title" style="border:none;margin:0;padding:0">🏆 Classificação</div>
+        <div class="sync-row">
+          <div class="sync-dot green" id="sync-dot"></div>
+          <span id="sync-text">Ao vivo</span>
+        </div>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tab-btn-times">Por Time</button>
+        <button class="tab-btn" id="tab-btn-ind">Individual</button>
+      </div>
+      <div id="tab-times" class="tab-pane active">
+        <div style="overflow-x:auto">
+          <table class="class-table">
+            <thead><tr><th>#</th><th style="text-align:left">Time</th><th>J</th><th>Pts</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>SG</th></tr></thead>
+            <tbody id="body-class-times"></tbody>
+          </table>
+        </div>
+        <p style="font-size:.72rem;color:#bbb;margin-top:8px;text-align:center">Times acumulados de todas as rodadas</p>
+      </div>
+      <div id="tab-ind" class="tab-pane">
+        <div style="overflow-x:auto">
+          <table class="class-table">
+            <thead><tr><th>#</th><th style="text-align:left">Jogador</th><th>J</th><th>Pts</th><th>V</th><th>E</th><th>D</th></tr></thead>
+            <tbody id="body-class-ind"></tbody>
+          </table>
+        </div>
+        <p style="font-size:.72rem;color:#bbb;margin-top:8px;text-align:center">Pontuação pelo time em que jogou em cada rodada</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚽ Artilharia</div>
+      <div id="body-art"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🧤 Goleiros</div>
+      <div id="body-gol"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Resultados</div>
+      <div id="body-resultados"></div>
+    </div>
+  </div>
+
+  <!-- RODADA -->
+  <div id="screen-rodada" class="screen">
+    <div class="card">
+      <div class="card-title" id="rodada-form-title">Nova Rodada</div>
+      <input type="hidden" id="edit_jogo_id">
+      <div class="row2">
+        <div class="field">
+          <label class="form-label">Nº Rodada</label>
+          <input type="number" id="rod_num" class="form-input" placeholder="1" min="1">
+        </div>
+        <div class="field">
+          <label class="form-label">Data</label>
+          <input type="date" id="rod_data" class="form-input">
+        </div>
+      </div>
+
+      <div class="section-label">Times da Rodada</div>
+      <div id="times-area"></div>
+      <button class="btn-outline" id="btn-add-time" style="margin-bottom:16px">+ Adicionar Time</button>
+
+      <div class="section-label">Confrontos &amp; Placares</div>
+      <div id="confrontos-area"></div>
+      <button class="btn-secondary" id="btn-add-confronto">+ Adicionar Confronto</button>
+
+      <div class="section-label">Autores dos Gols</div>
+      <div id="gols-area"></div>
+      <button class="btn-secondary" id="btn-add-gol">+ Adicionar Gol</button>
+
+      <div class="section-label">Goleiros em Campo</div>
+      <div id="goleiros-area"></div>
+
+      <hr>
+      <button class="btn-primary" id="btn-salvar-rodada">SALVAR RODADA</button>
+      <button class="btn-secondary" id="btn-cancelar-rod" style="display:none;background:#888">CANCELAR</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Histórico</div>
+      <div id="body-historico"></div>
+    </div>
+  </div>
+
+  <!-- JOGADORES -->
+  <div id="screen-jogadores" class="screen">
+    <div class="card">
+      <div class="card-title" id="jog-form-title">Cadastrar Atleta</div>
+      <input type="hidden" id="edit_jog_id">
+      <div class="field">
+        <label class="form-label">Nome</label>
+        <input type="text" id="j_nome" class="form-input" placeholder="Nome do atleta">
+      </div>
+      <div class="field">
+        <label class="form-label">Posição</label>
+        <select id="j_pos" class="form-input">
+          <option value="G">Goleiro (G)</option>
+          <option value="DF">Defesa (DF)</option>
+          <option value="MC">Meio Campo (MC)</option>
+          <option value="AT">Ataque (AT)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label">E-mail do atleta <span style="color:#aaa;font-weight:400">(para login)</span></label>
+        <input type="email" id="j_email" class="form-input" placeholder="email@atleta.com">
+      </div>
+      <button class="btn-primary" id="btn-salvar-jog">SALVAR ATLETA</button>
+      <button class="btn-secondary" id="btn-cancelar-jog" style="display:none;background:#888">CANCELAR</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Elenco Geral</div>
+      <div id="lista-jogadores"><div class="empty">Nenhum atleta</div></div>
+    </div>
+  </div>
+
+
+  <!-- CONFIGURAÇÕES (admin) -->
+  <div id="screen-config" class="screen">
+    <div class="card">
+      <div class="card-title">🎨 Nome do App</div>
+      <div class="field">
+        <label class="form-label">Nome exibido no app</label>
+        <input type="text" id="cfg-appname" class="form-input" placeholder="Ex: Turma Raça">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">👕 Times Padrão</div>
+      <p style="font-size:.82rem;color:#aaa;margin-bottom:14px;line-height:1.5">
+        Estes times aparecem automaticamente ao criar uma nova rodada. Você ainda pode adicionar ou remover times na hora.
+      </p>
+      <div id="cfg-times-lista"></div>
+      <button class="btn-outline" id="btn-cfg-add-time" style="margin-top:4px">+ Adicionar Time</button>
+    </div>
+    <div class="card">
+      <div class="card-title">🎨 Cor de Destaque</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+        <input type="color" id="cfg-accent" value="#ff6600" style="width:48px;height:48px;border-radius:10px;border:2px solid #eee;padding:2px;cursor:pointer">
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1rem">Cor principal do app</div>
+          <div style="font-size:.8rem;color:#aaa;margin-top:2px">Header, botões, bordas</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-salvar-config">💾 SALVAR CONFIGURAÇÕES</button>
+    <div style="height:16px"></div>
+  </div>
+
+
+  <!-- PERFIL DO ATLETA -->
+  <div id="screen-perfil" class="screen">
+    <div class="perfil-hero">
+      <div class="perfil-avatar" id="perfil-avatar">?</div>
+      <div class="perfil-name" id="perfil-name">—</div>
+      <div class="perfil-pos" id="perfil-pos">—</div>
+      <div class="perfil-stats">
+        <div class="perfil-stat"><div class="perfil-stat-num" id="perfil-jogos">0</div><div class="perfil-stat-label">Jogos</div></div>
+        <div class="perfil-stat"><div class="perfil-stat-num" id="perfil-freq">0%</div><div class="perfil-stat-label">Freq.</div></div>
+        <div class="perfil-stat"><div class="perfil-stat-num" id="perfil-gols">0</div><div class="perfil-stat-label">Gols</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Próximas Rodadas</div>
+      <div id="perfil-presencas"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Histórico</div>
+      <div id="perfil-historico"></div>
+    </div>
+  </div>
+
+</div><!-- end app-body -->
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-dash"><span class="nav-icon">📊</span>Dashboard</button>
+  <button class="nav-btn admin-only" id="nav-rodada"><span class="nav-icon">⚽</span>Rodada</button>
+  <button class="nav-btn admin-only" id="nav-jogadores"><span class="nav-icon">👥</span>Atletas</button>
+  <button class="nav-btn admin-only" id="nav-config"><span class="nav-icon">⚙️</span>Config</button>
+  <button class="nav-btn" id="nav-perfil" style="display:none"><span class="nav-icon">👤</span>Perfil</button>
+</nav>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-esc">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">Selecionar Jogadores</div>
+    <div class="modal-list" id="modal-list"></div>
+    <button class="btn-primary" id="btn-modal-ok" style="margin-top:12px">CONFIRMAR</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- MODAL ESCALAÇÃO RODADA -->
+<div class="esc-modal-overlay" id="modal-esc-rodada">
+  <div class="esc-modal-box">
+    <div class="esc-modal-header">
+      <div class="esc-modal-title" id="esc-modal-title">Escalação</div>
+      <button class="esc-modal-close" id="btn-fechar-esc-modal">✕</button>
+    </div>
+    <div class="esc-modal-body" id="esc-modal-body"></div>
+  </div>
+</div>
+
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, getDoc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Aplica nome do app
+const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+setTxt('splash-title', '⚽ ' + APP_NAME);
+setTxt('login-logo', '⚽ ' + APP_NAME);
+setTxt('login-sub', APP_NAME);
+setTxt('app-header-title', '⚽ ' + APP_NAME);
+document.title = APP_NAME;
+
+const app  = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const colJ = collection(db, 'jogadores');
+const colR = collection(db, 'rodadas');
+const colCfg = collection(db, 'config');
+const docCfg = doc(db, 'config', 'app');
+
+// Config state
+let cfgTimes = [
+  { nome: 'Preto', cor: '#111111' },
+  { nome: 'Branco', cor: '#dddddd' }
+];
+let cfgAccent = '#ff6600';
+let cfgAppName = APP_NAME;
+
+let isAdmin = false;
+let isAtleta = false;
+let atletaDoc = null;    // documento do jogador logado {fid, nome, posicao, ...}
+let presencas = {};      // { rodadaFid: {status:'sim'|'nao', nome} }
+let jogadores = [];
+let rodadas = [];
+let timesForm = [];
+let confrontosForm = [];
+let modalTIdx = null;
+let unsubPresencas = null;
+
+// ── Service Worker
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+// ── Install banner
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('btn-install').onclick = () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => { deferredPrompt = null; closeBanner(); });
+};
+document.getElementById('btn-close-banner').onclick = closeBanner;
+function closeBanner() { document.getElementById('install-banner').classList.remove('show'); }
+
+// ── Offline
+function updateOnline() {
+  const online = navigator.onLine;
+  document.getElementById('offline-badge').classList.toggle('show', !online);
+  document.getElementById('sync-dot').className = 'sync-dot ' + (online ? 'green' : 'orange');
+  document.getElementById('sync-text').textContent = online ? 'Ao vivo' : 'Offline';
+}
+window.addEventListener('online', updateOnline);
+window.addEventListener('offline', updateOnline);
+updateOnline();
+
+// ── Auth
+onAuthStateChanged(auth, async user => {
+  document.getElementById('splash').style.display = 'none';
+  if (user) {
+    isAdmin = ADMIN_EMAILS.map(e => e.toLowerCase()).includes(user.email.toLowerCase());
+    if (isAdmin) {
+      isAtleta = false; atletaDoc = null;
+      aplicarPerfil('admin');
+      iniciarListeners();
+    } else {
+      // Busca o jogador pelo email
+      const snap = await getDoc(doc(db, 'jogadores_email', user.uid));
+      if (snap.exists()) {
+        atletaDoc = { fid: snap.data().jogadorFid, ...snap.data() };
+        // Busca dados completos do jogador
+        const jSnap = await getDoc(doc(db, 'jogadores', atletaDoc.jogadorFid));
+        if (jSnap.exists()) atletaDoc = { fid: jSnap.id, ...jSnap.data(), uid: user.uid };
+      } else {
+        atletaDoc = null;
+      }
+      isAtleta = true;
+      aplicarPerfil('atleta');
+      iniciarListeners();
+    }
+  } else {
+    pararListeners();
+    isAtleta = false; atletaDoc = null;
+    document.getElementById('login-screen').classList.add('show');
+  }
+});
+
+function aplicarPerfil(modo) {
+  document.getElementById('login-screen').classList.remove('show');
+  isAdmin = modo === 'admin';
+  isAtleta = modo === 'atleta';
+  const badges = { admin: ['ADMIN','admin-badge'], atleta: ['ATLETA','atleta-badge'], visitante: ['VISITANTE','viewer-badge'] };
+  const [txt, cls] = badges[modo] || badges.visitante;
+  document.getElementById('role-badge').textContent = txt;
+  document.getElementById('role-badge').className = cls;
+  document.getElementById('btn-logout').style.display = (isAdmin || isAtleta) ? 'flex' : 'none';
+  document.getElementById('nav-rodada').classList.toggle('visible', isAdmin);
+  document.getElementById('nav-jogadores').classList.toggle('visible', isAdmin);
+  document.getElementById('nav-config').classList.toggle('visible', isAdmin);
+  document.getElementById('nav-perfil').style.display = isAtleta ? 'flex' : 'none';
+  document.body.classList.toggle('is-admin', isAdmin);
+}
+
+
+// ── Login tabs
+document.getElementById('tab-atleta-btn').onclick = function() {
+  this.classList.add('active');
+  document.getElementById('tab-admin-btn').classList.remove('active');
+  document.getElementById('panel-atleta').classList.add('active');
+  document.getElementById('panel-admin').classList.remove('active');
+};
+document.getElementById('tab-admin-btn').onclick = function() {
+  this.classList.add('active');
+  document.getElementById('tab-atleta-btn').classList.remove('active');
+  document.getElementById('panel-admin').classList.add('active');
+  document.getElementById('panel-atleta').classList.remove('active');
+};
+
+// Toggle cadastro
+let mostraCadastro = false;
+document.getElementById('btn-toggle-cadastro').onclick = () => {
+  mostraCadastro = !mostraCadastro;
+  document.getElementById('panel-cadastro').style.display = mostraCadastro ? 'block' : 'none';
+  document.getElementById('btn-toggle-cadastro').innerHTML = mostraCadastro
+    ? 'Já tem conta? <span style="color:var(--accent);font-weight:700">Entrar</span>'
+    : 'Não tem conta? <span style="color:var(--accent);font-weight:700">Criar conta</span>';
+};
+
+// Login atleta
+document.getElementById('btn-login-atleta').onclick = async () => {
+  const email = document.getElementById('atleta-email').value.trim();
+  const senha = document.getElementById('atleta-senha').value;
+  const errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!email || !senha) { errEl.textContent = 'Preencha e-mail e senha.'; return; }
+  try { await signInWithEmailAndPassword(auth, email, senha); }
+  catch (e) {
+    const msgs = { 'auth/user-not-found': 'E-mail não cadastrado.', 'auth/wrong-password': 'Senha incorreta.', 'auth/invalid-email': 'E-mail inválido.', 'auth/too-many-requests': 'Muitas tentativas.', 'auth/invalid-credential': 'E-mail ou senha incorretos.' };
+    errEl.textContent = msgs[e.code] || 'Erro ao entrar.';
+  }
+};
+
+// Cadastro atleta
+document.getElementById('btn-cadastrar-atleta').onclick = async () => {
+  const email = document.getElementById('atleta-email').value.trim();
+  const senha = document.getElementById('atleta-senha').value;
+  const senha2 = document.getElementById('atleta-senha2').value;
+  const nome = document.getElementById('atleta-nome-cad').value.trim();
+  const errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!email || !senha || !nome) { errEl.textContent = 'Preencha todos os campos.'; return; }
+  if (senha !== senha2) { errEl.textContent = 'Senhas não coincidem.'; return; }
+  if (senha.length < 6) { errEl.textContent = 'Senha mínimo 6 caracteres.'; return; }
+  // Verifica se e-mail bate com jogador cadastrado
+  const jogSnap = await getDoc(doc(db, 'config', 'app'));
+  // Busca jogador pelo email no campo email
+  const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const qSnap = await getDocs(query(collection(db, 'jogadores'), where('email', '==', email.toLowerCase())));
+  if (qSnap.empty) {
+    errEl.textContent = 'E-mail não encontrado no elenco. Peça ao admin para cadastrar seu e-mail.';
+    return;
+  }
+  const jogDoc = qSnap.docs[0];
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, senha);
+    await updateProfile(cred.user, { displayName: jogDoc.data().nome });
+    // Salva vínculo uid -> jogadorFid
+    await setDoc(doc(db, 'jogadores_email', cred.user.uid), {
+      jogadorFid: jogDoc.id,
+      email: email.toLowerCase(),
+      nome: jogDoc.data().nome
+    });
+    toast('✅ Conta criada! Bem-vindo(a)!');
+  } catch (e) {
+    const msgs = { 'auth/email-already-in-use': 'E-mail já cadastrado. Faça login.' };
+    errEl.textContent = msgs[e.code] || 'Erro: ' + e.message;
+  }
+};
+
+document.getElementById('btn-visitante').onclick = () => {
+  document.getElementById('login-screen').classList.remove('show');
+  aplicarPerfil('visitante');
+  iniciarListeners();
+};
+document.getElementById('btn-login-admin').onclick = async () => {
+  const email = document.getElementById('login-email').value.trim();
+  const senha = document.getElementById('login-senha').value;
+  const errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!email || !senha) { errEl.textContent = 'Preencha e-mail e senha.'; return; }
+  try { await signInWithEmailAndPassword(auth, email, senha); }
+  catch (e) {
+    const msgs = { 'auth/user-not-found': 'E-mail não cadastrado.', 'auth/wrong-password': 'Senha incorreta.', 'auth/invalid-email': 'E-mail inválido.', 'auth/too-many-requests': 'Muitas tentativas.', 'auth/invalid-credential': 'E-mail ou senha incorretos.' };
+    errEl.textContent = msgs[e.code] || 'Erro ao entrar.';
+  }
+};
+document.getElementById('btn-logout').onclick = async () => {
+  const msg = isAdmin ? 'Sair da conta admin?' : 'Sair da sua conta?';
+  if (!confirm(msg)) return;
+  await signOut(auth);
+  pararListeners(); jogadores = []; rodadas = []; atletaDoc = null; presencas = {};
+  atualizarTudo();
+  document.getElementById('login-screen').classList.add('show');
+  toast('👋 Até mais!');
+};
+
+// ── Listeners Firestore
+let unsubJ = null, unsubR = null;
+function iniciarListeners() {
+  pararListeners();
+  // Listen to config
+  onSnapshot(docCfg, snap => {
+    if (snap.exists()) {
+      const d = snap.data();
+      if (d.times) cfgTimes = d.times;
+      if (d.accent) { cfgAccent = d.accent; applyAccent(d.accent); }
+      if (d.appName) { cfgAppName = d.appName; applyAppName(d.appName); }
+    }
+  });
+
+  unsubJ = onSnapshot(query(colJ, orderBy('nome')), snap => {
+    jogadores = snap.docs.map(d => ({ fid: d.id, ...d.data() }));
+    renderJogadores(); renderArtilharia(); renderGoleiros();
+  }, err => console.warn(err));
+  unsubR = onSnapshot(query(colR, orderBy('num', 'desc')), snap => {
+    rodadas = snap.docs.map(d => ({ fid: d.id, ...d.data() }));
+    atualizarTudo();
+    if (isAtleta && atletaDoc) renderPerfilAtleta();
+  }, err => console.warn(err));
+
+  // Presencas do atleta logado
+  if (isAtleta && atletaDoc) {
+    if (unsubPresencas) unsubPresencas();
+    unsubPresencas = onSnapshot(
+      query(collection(db, 'presencas'), where('atletaFid', '==', atletaDoc.fid)),
+      snap => {
+        presencas = {};
+        snap.docs.forEach(d => { presencas[d.data().rodadaFid] = d.data(); presencas[d.data().rodadaFid].docId = d.id; });
+        renderPerfilAtleta();
+      }
+    );
+  }
+}
+function pararListeners() {
+  if (unsubJ) { unsubJ(); unsubJ = null; }
+  if (unsubR) { unsubR(); unsubR = null; }
+  if (unsubPresencas) { unsubPresencas(); unsubPresencas = null; }
+}
+
+// ── Utils
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function fmtData(s) {
+  if (!s) return '';
+  const p = s.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (id === 'rodada') renderTimesArea();
+  if (id === 'config') renderCfgTimes();
+  if (id === 'perfil') renderPerfilAtleta();
+}
+
+// ── Nav
+document.getElementById('nav-dash').onclick = () => showScreen('dash');
+document.getElementById('nav-rodada').onclick = () => showScreen('rodada');
+document.getElementById('nav-jogadores').onclick = () => showScreen('jogadores');
+document.getElementById('nav-config').onclick = () => showScreen('config');
+document.getElementById('nav-perfil').onclick = () => showScreen('perfil');
+
+// ── Tabs
+document.getElementById('tab-btn-times').onclick = function () {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-times').classList.add('active');
+  this.classList.add('active');
+};
+document.getElementById('tab-btn-ind').onclick = function () {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-ind').classList.add('active');
+  this.classList.add('active');
+};
+
+// ── Modal
+document.getElementById('btn-modal-ok').onclick = () => {
+  document.getElementById('modal-esc').classList.remove('show');
+  modalTIdx = null;
+  renderTimesArea();
+  renderConfronto();
+  renderGoleirosArea();
+  renderGolsSelects();
+};
+
+// ── Times Form
+function proxCor() {
+  const usadas = timesForm.map(t => t.cor);
+  const allCors = cfgTimes.map(t => t.cor).concat(['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1']);
+  return allCors.find(c => !usadas.includes(c)) || '#888888';
+}
+
+document.getElementById('btn-add-time').onclick = () => {
+  // Use next cfgTime as default if available
+  const next = cfgTimes[timesForm.length];
+  const cor = next ? next.cor : proxCor();
+  const nome = next ? next.nome : ('Time ' + (timesForm.length + 1));
+  timesForm.push({ id: 't' + Date.now(), nome, cor, jids: [] });
+  renderTimesArea();
+  renderConfronto();
+};
+
+function renderTimesArea() {
+  const area = document.getElementById('times-area');
+  if (!area) return;
+  if (!timesForm.length) {
+    area.innerHTML = '<p style="color:#bbb;font-size:.85rem;margin-bottom:8px">Nenhum time adicionado ainda</p>';
+    return;
+  }
+  area.innerHTML = timesForm.map((t, i) => {
+    const posOrder = { G:0, DF:1, MC:2, AT:3 };
+    const jogEscalados = t.jids
+      .map(id => jogadores.find(x => x.fid === id)).filter(Boolean)
+      .sort((a,b) => {
+        const pa = posOrder[(a.posicao||'').toUpperCase()] ?? 9;
+        const pb = posOrder[(b.posicao||'').toUpperCase()] ?? 9;
+        return pa - pb || a.nome.localeCompare(b.nome);
+      });
+    const listaHtml = jogEscalados.length
+      ? '<ul class="esc-list">' + jogEscalados.map(j =>
+          '<li data-ti="' + i + '" data-jid="' + j.fid + '" style="cursor:pointer" title="Clique para remover">' +
+          '<span class="esc-pos-tag ' + j.posicao + '">' + j.posicao + '</span>' +
+          '<span class="esc-nome">' + j.nome + '</span>' +
+          '<span style="color:#ccc;font-size:.8rem">✕</span></li>'
+        ).join('') + '</ul>'
+      : '<p style="color:#bbb;font-size:.82rem;margin:4px 0 8px">Nenhum escalado</p>';
+    return '<div class="time-bloco">' +
+      '<div class="time-bloco-header">' +
+        '<input type="color" class="time-bloco-cor" value="' + t.cor + '" data-i="' + i + '">' +
+        '<input class="time-bloco-nome" value="' + t.nome + '" placeholder="Nome" data-i="' + i + '">' +
+        '<button class="btn-mini" data-remove="' + i + '">🗑️</button>' +
+      '</div>' +
+      '<div class="time-bloco-body">' +
+        listaHtml +
+        '<button class="btn-add-jog" data-open="' + i + '">+ Escalar (' + t.jids.length + ')</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  // Eventos
+  area.querySelectorAll('.time-bloco-cor').forEach(el => {
+    el.oninput = function () { timesForm[+this.dataset.i].cor = this.value; renderTimesArea(); };
+  });
+  area.querySelectorAll('.time-bloco-nome').forEach(el => {
+    el.oninput = function () { timesForm[+this.dataset.i].nome = this.value; };
+  });
+  area.querySelectorAll('[data-remove]').forEach(el => {
+    el.onclick = function () { timesForm.splice(+this.dataset.remove, 1); renderTimesArea(); renderConfronto(); };
+  });
+  area.querySelectorAll('[data-open]').forEach(el => {
+    el.onclick = function () { abrirModal(+this.dataset.open); };
+  });
+  area.querySelectorAll('.esc-list li').forEach(el => {
+    el.onclick = function () {
+      const ti = +this.dataset.ti, jid = this.dataset.jid;
+      const idx = timesForm[ti].jids.indexOf(jid);
+      if (idx >= 0) timesForm[ti].jids.splice(idx, 1);
+      renderTimesArea(); renderConfronto(); renderGoleirosArea(); renderGolsSelects();
+    };
+  });
+}
+
+function abrirModal(i) {
+  modalTIdx = i;
+  const t = timesForm[i];
+  document.getElementById('modal-title').textContent = 'Jogadores — ' + t.nome;
+  const outros = timesForm.filter((_, j) => j !== i).flatMap(x => x.jids);
+  const posOrder = { G:0, DF:1, MC:2, AT:3 };
+  const jogOrdenados = [...jogadores].sort((a,b) => (posOrder[a.posicao]||9) - (posOrder[b.posicao]||9) || a.nome.localeCompare(b.nome));
+  document.getElementById('modal-list').innerHTML = jogOrdenados.map(j => {
+    const sel = t.jids.includes(j.fid);
+    const bloq = outros.includes(j.fid);
+    return '<div class="modal-row" data-jid="' + j.fid + '" style="' + (bloq ? 'opacity:.35;pointer-events:none' : '') + '">' +
+      '<span style="font-family:\'Barlow Condensed\',sans-serif;font-size:1rem;font-weight:700">' +
+        '<span class="pos-tag" style="margin-right:6px">' + j.posicao + '</span>' + j.nome +
+      '</span>' +
+      '<div class="mcheck ' + (sel ? 'on' : '') + '" id="mc_' + j.fid + '">' + (sel ? '✓' : '') + '</div>' +
+    '</div>';
+  }).join('');
+  document.getElementById('modal-list').querySelectorAll('.modal-row').forEach(row => {
+    row.onclick = function () {
+      const jid = this.dataset.jid;
+      const t2 = timesForm[modalTIdx];
+      const idx = t2.jids.indexOf(jid);
+      if (idx >= 0) t2.jids.splice(idx, 1); else t2.jids.push(jid);
+      // Reordenar jids por posição + nome
+      const posOrder2 = { G:0, DF:1, MC:2, AT:3 };
+      t2.jids.sort((a, b) => {
+        const ja = jogadores.find(x => x.fid === a);
+        const jb = jogadores.find(x => x.fid === b);
+        if (!ja || !jb) return 0;
+        return (posOrder2[ja.posicao]||9) - (posOrder2[jb.posicao]||9) || ja.nome.localeCompare(jb.nome);
+      });
+      const chk = document.getElementById('mc_' + jid);
+      if (chk) { chk.classList.toggle('on', idx < 0); chk.textContent = idx < 0 ? '✓' : ''; }
+      renderTimesArea();
+    };
+  });
+  document.getElementById('modal-esc').classList.add('show');
+}
+
+// ── Confrontos
+document.getElementById('btn-add-confronto').onclick = () => {
+  confrontosForm.push({ t1i: 0, t2i: Math.min(1, timesForm.length - 1), p1: 0, p2: 0 });
+  renderConfronto();
+};
+function renderConfronto() {
+  const area = document.getElementById('confrontos-area');
+  if (!area) return;
+  if (!timesForm.length) {
+    area.innerHTML = '<p style="color:#bbb;font-size:.85rem;margin-bottom:8px">Adicione times primeiro</p>';
+    return;
+  }
+  const opts = timesForm.map((t, i) => '<option value="' + i + '">' + t.nome + '</option>').join('');
+  area.innerHTML = confrontosForm.map((c, i) => {
+    const o1 = opts.replace('value="' + c.t1i + '"', 'value="' + c.t1i + '" selected');
+    const o2 = opts.replace('value="' + c.t2i + '"', 'value="' + c.t2i + '" selected');
+    return '<div class="confronto-row" data-ci="' + i + '">' +
+      '<select class="form-input c-t1" style="flex:2;padding:10px 8px">' + o1 + '</select>' +
+      '<input type="number" class="form-input c-p1" value="' + c.p1 + '" min="0" style="flex:1;min-width:44px;text-align:center;padding:10px 4px">' +
+      '<span class="confronto-x">x</span>' +
+      '<input type="number" class="form-input c-p2" value="' + c.p2 + '" min="0" style="flex:1;min-width:44px;text-align:center;padding:10px 4px">' +
+      '<select class="form-input c-t2" style="flex:2;padding:10px 8px">' + o2 + '</select>' +
+      '<button class="remove-btn c-del">❌</button>' +
+    '</div>';
+  }).join('');
+  area.querySelectorAll('.confronto-row').forEach(row => {
+    const i = +row.dataset.ci;
+    row.querySelector('.c-t1').onchange = function () { confrontosForm[i].t1i = +this.value; };
+    row.querySelector('.c-t2').onchange = function () { confrontosForm[i].t2i = +this.value; };
+    row.querySelector('.c-p1').oninput = function () { confrontosForm[i].p1 = +this.value; };
+    row.querySelector('.c-p2').oninput = function () { confrontosForm[i].p2 = +this.value; };
+    row.querySelector('.c-del').onclick = function () { confrontosForm.splice(i, 1); renderConfronto(); };
+  });
+}
+
+// ── Gols
+function getEscalados() {
+  return [...new Set(timesForm.flatMap(t => t.jids))]
+    .map(id => jogadores.find(j => j.fid === id)).filter(Boolean)
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+}
+function renderGolsSelects() {
+  const lista = getEscalados();
+  document.querySelectorAll('.gol-atleta').forEach(sel => {
+    const v = sel.value;
+    sel.innerHTML = '<option value="" disabled>— Jogador —</option>' +
+      lista.map(j => '<option value="' + j.fid + '"' + (j.fid === v ? ' selected' : '') + '>' + j.nome + '</option>').join('');
+  });
+}
+document.getElementById('btn-add-gol').onclick = () => addGolRow();
+function addGolRow(atletaId, qtd) {
+  if (!qtd) qtd = 1;
+  const div = document.createElement('div');
+  div.className = 'gol-row';
+  const lista = getEscalados();
+  const opts = '<option value="" disabled' + (!atletaId ? ' selected' : '') + '>— Jogador —</option>' +
+    lista.map(j => '<option value="' + j.fid + '"' + (j.fid === atletaId ? ' selected' : '') + '>' + j.nome + '</option>').join('');
+  div.innerHTML = '<select class="gol-atleta form-input" style="flex:3;padding:10px 8px">' + opts + '</select>' +
+    '<input type="number" class="gol-qtd form-input" value="' + qtd + '" min="1" style="flex:1;padding:10px 8px;text-align:center">' +
+    '<button class="remove-btn">❌</button>';
+  div.querySelector('.remove-btn').onclick = () => div.remove();
+  document.getElementById('gols-area').appendChild(div);
+}
+
+// ── Goleiros
+function renderGoleirosArea(existente) {
+  if (!existente) existente = [];
+  const area = document.getElementById('goleiros-area');
+  if (!area) return;
+  area.innerHTML = '';
+  timesForm.forEach(t => {
+    const gols = t.jids.map(id => jogadores.find(j => j.fid === id)).filter(j => j && j.posicao === 'G');
+    if (!gols.length) return;
+    const cor = t.cor === '#111111' ? '#333' : (t.cor === '#dddddd' ? '#888' : t.cor);
+    let h = '<div class="gol-card"><div class="gol-card-hdr" style="color:' + cor + '">' + t.nome + '</div>';
+    gols.forEach(g => {
+      const ex = existente.find(x => x.jogadorId === g.fid);
+      h += '<div class="gol-row-item"><div class="gol-row-name">' + g.nome + '</div><div class="gol-row-inputs">' +
+        '<div><label class="form-label">Tempo</label><select class="g-tempo form-input" data-id="' + g.fid + '" style="padding:10px 8px">' +
+          '<option value="0"' + (!ex ? ' selected' : '') + '>Não jogou</option>' +
+          '<option value="0.5"' + (ex && ex.tempo === 0.5 ? ' selected' : '') + '>Meio jogo</option>' +
+          '<option value="1"' + (ex && ex.tempo === 1 ? ' selected' : '') + '>Jogo inteiro</option>' +
+        '</select></div>' +
+        '<div><label class="form-label">Gols sofridos</label><input type="number" class="g-sofridos form-input" data-id="' + g.fid + '" placeholder="0" min="0" value="' + (ex ? ex.gols : '') + '"></div>' +
+      '</div></div>';
+    });
+    h += '</div>';
+    area.innerHTML += h;
+  });
+}
+
+// ── Salvar Rodada
+document.getElementById('btn-salvar-rodada').onclick = async () => {
+  if (!isAdmin) { toast('⛔ Apenas admins'); return; }
+  const numVal = parseInt(document.getElementById('rod_num').value);
+  const dataVal = document.getElementById('rod_data').value;
+  const fid = document.getElementById('edit_jogo_id').value;
+  if (!numVal || numVal < 1) { toast('⚠️ Número inválido!'); return; }
+  if (!dataVal) { toast('⚠️ Informe a data!'); return; }
+  if (timesForm.length < 2) { toast('⚠️ Adicione ao menos 2 times!'); return; }
+  const rodDup = rodadas.find(x => x.num === numVal && x.fid !== fid);
+  if (rodDup && !confirm('Rodada ' + numVal + ' já existe. Sobrescrever?')) return;
+  if (rodDup) { try { await deleteDoc(doc(db, 'rodadas', rodDup.fid)); } catch (e) {} }
+  const times = timesForm.map(t => ({ nome: t.nome, cor: t.cor, jogadores: [...t.jids] }));
+  const confrontos = confrontosForm.map(c => ({
+    t1: timesForm[c.t1i] ? timesForm[c.t1i].nome : '',
+    t2: timesForm[c.t2i] ? timesForm[c.t2i].nome : '',
+    p1: c.p1, p2: c.p2
+  }));
+  const gols = [];
+  document.querySelectorAll('.gol-row').forEach(row => {
+    const qtd = parseInt(row.querySelector('.gol-qtd').value);
+    const aid = row.querySelector('.gol-atleta').value;
+    if (qtd > 0 && aid) gols.push({ atletaId: aid, qtd });
+  });
+  const goleiros_info = [];
+  document.querySelectorAll('.g-tempo').forEach(sel => {
+    const tid = sel.dataset.id, tempo = parseFloat(sel.value);
+    const sof = document.querySelector('.g-sofridos[data-id="' + tid + '"]');
+    const gs = sof ? (parseInt(sof.value) || 0) : 0;
+    if (tempo > 0) goleiros_info.push({ jogadorId: tid, tempo, gols: gs });
+  });
+  const r = { num: numVal, data: dataVal, times, confrontos, gols, goleiros_info };
+  try {
+    if (fid) { await setDoc(doc(db, 'rodadas', fid), r); toast('✅ Rodada atualizada!'); }
+    else { await addDoc(colR, r); toast('✅ Rodada salva!'); }
+    resetFormRodada();
+  } catch (err) { toast('❌ Erro: ' + err.message); }
+};
+
+function resetFormRodada() {
+  document.getElementById('rod_num').value = '';
+  document.getElementById('rod_data').value = '';
+  document.getElementById('gols-area').innerHTML = '';
+  document.getElementById('edit_jogo_id').value = '';
+  document.getElementById('rodada-form-title').textContent = 'Nova Rodada';
+  document.getElementById('btn-cancelar-rod').style.display = 'none';
+  timesForm = []; confrontosForm = [];
+  renderTimesArea(); renderConfronto(); renderGoleirosArea();
+}
+document.getElementById('btn-cancelar-rod').onclick = resetFormRodada;
+
+// ── Editar / Excluir Rodada
+function editRodada(fid) {
+  if (!isAdmin || !confirm('Editar esta rodada?')) return;
+  const r = rodadas.find(x => x.fid === fid);
+  showScreen('rodada');
+  setTimeout(() => {
+    document.getElementById('edit_jogo_id').value = r.fid;
+    document.getElementById('rod_num').value = r.num;
+    document.getElementById('rod_data').value = r.data;
+    document.getElementById('rodada-form-title').textContent = 'Editar Rodada ' + r.num;
+    document.getElementById('btn-cancelar-rod').style.display = 'block';
+    timesForm = (r.times || []).map(t => ({ id: 't' + Date.now() + Math.random(), nome: t.nome, cor: t.cor, jids: [...(t.jogadores || [])] }));
+    confrontosForm = (r.confrontos || []).map(c => ({
+      t1i: timesForm.findIndex(t => t.nome === c.t1),
+      t2i: timesForm.findIndex(t => t.nome === c.t2),
+      p1: c.p1, p2: c.p2
+    }));
+    renderTimesArea(); renderConfronto();
+    renderGoleirosArea(r.goleiros_info || []);
+    document.getElementById('gols-area').innerHTML = '';
+    (r.gols || []).forEach(g => addGolRow(g.atletaId, g.qtd));
+    toast('✏️ Editando Rodada ' + r.num);
+  }, 80);
+}
+async function delRodada(fid) {
+  if (!isAdmin || !confirm('Remover rodada?')) return;
+  try { await deleteDoc(doc(db, 'rodadas', fid)); toast('🗑️ Rodada removida!'); }
+  catch (err) { toast('❌ Erro: ' + err.message); }
+}
+
+// ── Salvar Jogador
+document.getElementById('btn-salvar-jog').onclick = async () => {
+  if (!isAdmin) { toast('⛔ Apenas admins'); return; }
+  const fid = document.getElementById('edit_jog_id').value;
+  const nome = document.getElementById('j_nome').value.trim();
+  if (!nome) { toast('⚠️ Informe o nome!'); return; }
+  const emailJog = document.getElementById('j_email').value.trim().toLowerCase();
+  const data = { nome, posicao: document.getElementById('j_pos').value, email: emailJog || '' };
+  try {
+    if (fid) { await setDoc(doc(db, 'jogadores', fid), data); toast('✅ Atualizado!'); cancelarEditJog(); }
+    else { await addDoc(colJ, data); toast('✅ Cadastrado!'); document.getElementById('j_nome').value = ''; document.getElementById('j_email').value = ''; }
+    document.getElementById('edit_jog_id').value = '';
+  } catch (err) { toast('❌ Erro: ' + err.message); }
+};
+document.getElementById('btn-cancelar-jog').onclick = cancelarEditJog;
+function cancelarEditJog() {
+  document.getElementById('edit_jog_id').value = '';
+  document.getElementById('j_nome').value = '';
+  document.getElementById('j_pos').value = 'G';
+  document.getElementById('j_email').value = '';
+  document.getElementById('jog-form-title').textContent = 'Cadastrar Atleta';
+  document.getElementById('btn-cancelar-jog').style.display = 'none';
+}
+
+function editJog(fid) {
+  const j = jogadores.find(x => x.fid === fid);
+  document.getElementById('edit_jog_id').value = j.fid;
+  document.getElementById('j_nome').value = j.nome;
+  document.getElementById('j_pos').value = j.posicao;
+  document.getElementById('j_email').value = j.email || '';
+  document.getElementById('jog-form-title').textContent = 'Editar Atleta';
+  document.getElementById('btn-cancelar-jog').style.display = 'block';
+  showScreen('jogadores');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function delJog(fid) {
+  if (!isAdmin || !confirm('Remover atleta?')) return;
+  try { await deleteDoc(doc(db, 'jogadores', fid)); toast('🗑️ Removido!'); }
+  catch (err) { toast('❌ Erro: ' + err.message); }
+}
+
+// ── Renders
+function atualizarTudo() {
+  renderJogadores();
+  renderClassTimes();
+  renderClassInd();
+  renderArtilharia();
+  renderGoleiros();
+  renderResultados();
+}
+
+function renderJogadores() {
+  const freq = {};
+  const total = rodadas.length;
+  rodadas.forEach(r => (r.times || []).forEach(t => (t.jogadores || []).forEach(id => { freq[id] = (freq[id] || 0) + 1; })));
+  const el = document.getElementById('lista-jogadores');
+  if (!jogadores.length) { el.innerHTML = '<div class="empty">Nenhum atleta</div>'; return; }
+  const posOrder = { G:0, DF:1, MC:2, AT:3 };
+  const sorted = [...jogadores].sort((a,b) => (posOrder[a.posicao]||9) - (posOrder[b.posicao]||9) || a.nome.localeCompare(b.nome));
+  el.innerHTML = sorted.map(j => {
+    const f = freq[j.fid] || 0;
+    const pct = total > 0 ? Math.round(f / total * 100) : 0;
+    let cor = '#bbb';
+    if (total > 0) {
+      if (pct >= 90)      cor = '#1b7a2e';
+      else if (pct >= 75) cor = '#1565c0';
+      else if (pct >= 50) cor = '#b8860b';
+      else if (pct >= 10) cor = '#cc5500';
+      else                cor = '#c0392b';
+    }
+    const freqHtml = total > 0
+      ? '<div style="display:flex;align-items:baseline;gap:5px;flex-shrink:0">' +
+          '<span style="font-family:\'Barlow Condensed\',sans-serif;font-size:.9rem;font-weight:700;color:#aaa">' + f + '/' + total + '</span>' +
+          '<span style="font-family:\'Barlow Condensed\',sans-serif;font-size:1rem;font-weight:900;color:' + cor + '">' + pct + '%</span>' +
+        '</div>'
+      : '<span style="color:#ccc;font-size:.8rem">—</span>';
+    const ab = isAdmin
+      ? '<div style="display:flex;gap:6px;margin-left:10px"><button class="btn-mini" onclick="editJog(\'' + j.fid + '\')">✏️</button><button class="btn-mini" onclick="delJog(\'' + j.fid + '\')">🗑️</button></div>'
+      : '';
+    return '<div class="player-item"><div style="flex:1;min-width:0"><span class="player-name">' + j.nome + '</span><span class="pos-tag">' + j.posicao + '</span></div>' + freqHtml + ab + '</div>';
+  }).join('');
+}
+
+function renderClassTimes() {
+  const s = {};
+  rodadas.forEach(r => {
+    (r.times || []).forEach(t => { if (!s[t.nome]) s[t.nome] = { nome: t.nome, cor: t.cor, j: 0, pts: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }; });
+    (r.confrontos || []).forEach(c => {
+      if (!s[c.t1] || !s[c.t2]) return;
+      s[c.t1].j++; s[c.t2].j++;
+      s[c.t1].gp += c.p1; s[c.t1].gc += c.p2;
+      s[c.t2].gp += c.p2; s[c.t2].gc += c.p1;
+      if (c.p1 > c.p2) { s[c.t1].pts += 3; s[c.t1].v++; s[c.t2].d++; }
+      else if (c.p2 > c.p1) { s[c.t2].pts += 3; s[c.t2].v++; s[c.t1].d++; }
+      else { s[c.t1].pts++; s[c.t2].pts++; s[c.t1].e++; s[c.t2].e++; }
+    });
+  });
+  const lista = Object.values(s).sort((a, b) => (b.pts - a.pts) || ((b.gp - b.gc) - (a.gp - a.gc)));
+  const bc = document.getElementById('body-class-times');
+  if (!lista.length) { bc.innerHTML = '<tr><td colspan="9"><div class="empty">Nenhuma rodada</div></td></tr>'; return; }
+  const medals = ['🥇', '🥈', '🥉'];
+  bc.innerHTML = lista.map((d, i) => {
+    const sg = d.gp - d.gc;
+    const sc = sg > 0 ? 'color:#27ae60' : sg < 0 ? 'color:#e74c3c' : '';
+    const dc = (d.cor === '#111111' || d.cor === '#000000') ? '#333' : (d.cor === '#dddddd' ? '#888' : d.cor);
+    return '<tr><td>' + (medals[i] || i + 1) + '</td>' +
+      '<td class="td-left"><span class="tdot" style="background:' + d.cor + '"></span><strong style="color:' + dc + '">' + d.nome + '</strong></td>' +
+      '<td>' + d.j + '</td><td><strong>' + d.pts + '</strong></td>' +
+      '<td>' + d.v + '</td><td>' + d.e + '</td><td>' + d.d + '</td>' +
+      '<td>' + d.gp + '</td>' +
+      '<td style="' + sc + '"><strong>' + (sg > 0 ? '+' : '') + sg + '</strong></td></tr>';
+  }).join('');
+}
+
+function renderClassInd() {
+  const s = {};
+  rodadas.forEach(r => {
+    const resTime = {};
+    (r.confrontos || []).forEach(c => {
+      if (c.p1 > c.p2) { resTime[c.t1] = 'v'; resTime[c.t2] = 'd'; }
+      else if (c.p2 > c.p1) { resTime[c.t2] = 'v'; resTime[c.t1] = 'd'; }
+      else { resTime[c.t1] = 'e'; resTime[c.t2] = 'e'; }
+    });
+    (r.times || []).forEach(t => {
+      const res = resTime[t.nome]; if (!res) return;
+      (t.jogadores || []).forEach(id => {
+        if (!s[id]) s[id] = { j: 0, pts: 0, v: 0, e: 0, d: 0 };
+        s[id].j++;
+        if (res === 'v') { s[id].pts += 3; s[id].v++; }
+        else if (res === 'e') { s[id].pts++; s[id].e++; }
+        else s[id].d++;
+      });
+    });
+  });
+  const lista = Object.keys(s).map(id => { const j = jogadores.find(x => x.fid === id); return { nome: j ? j.nome : '?', ...s[id] }; })
+    .sort((a, b) => (b.pts - a.pts) || (b.v - a.v) || a.nome.localeCompare(b.nome));
+  const bc = document.getElementById('body-class-ind');
+  if (!lista.length) { bc.innerHTML = '<tr><td colspan="7"><div class="empty">Nenhuma rodada</div></td></tr>'; return; }
+  const medals = ['🥇', '🥈', '🥉'];
+  bc.innerHTML = lista.map((d, i) =>
+    '<tr><td>' + (medals[i] || i + 1) + '</td><td class="td-left"><strong>' + d.nome + '</strong></td>' +
+    '<td>' + d.j + '</td><td><strong>' + d.pts + '</strong></td>' +
+    '<td>' + d.v + '</td><td>' + d.e + '</td><td>' + d.d + '</td></tr>'
+  ).join('');
+}
+
+function renderArtilharia() {
+  const art = {};
+  rodadas.forEach(r => {
+    (r.gols || []).forEach(g => { if (!art[g.atletaId]) art[g.atletaId] = { gols: 0, jogos: 0 }; art[g.atletaId].gols += g.qtd; });
+    new Set((r.times || []).flatMap(t => t.jogadores || [])).forEach(id => { if (!art[id]) art[id] = { gols: 0, jogos: 0 }; art[id].jogos++; });
+  });
+  const lista = Object.keys(art).filter(id => art[id].gols > 0).map(id => {
+    const j = jogadores.find(x => x.fid === id);
+    return { nome: j ? j.nome : '?', gols: art[id].gols, jogos: art[id].jogos };
+  }).sort((a, b) => (b.gols - a.gols) || (b.jogos - a.jogos) || a.nome.localeCompare(b.nome));
+  const el = document.getElementById('body-art');
+  if (!lista.length) { el.innerHTML = '<div class="empty">Nenhum gol registrado</div>'; return; }
+  const rc = ['gold', 'silver', 'bronze'];
+  el.innerHTML = lista.map((l, i) =>
+    '<div class="stat-row"><div class="stat-rank ' + (rc[i] || '') + '">' + (i + 1) + '</div>' +
+    '<div class="stat-info"><div class="stat-name">' + l.nome + '</div></div>' +
+    '<div class="stat-values"><div class="stat-val"><div class="stat-val-num">' + l.gols + '</div><div class="stat-val-label">Gols</div></div>' +
+    '<div class="stat-val"><div class="stat-val-num">' + l.jogos + '</div><div class="stat-val-label">Jogos</div></div></div></div>'
+  ).join('');
+}
+
+function renderGoleiros() {
+  const gst = {};
+  rodadas.forEach(r => (r.goleiros_info || []).forEach(gi => {
+    if (!gst[gi.jogadorId]) gst[gi.jogadorId] = { t: 0, g: 0 };
+    gst[gi.jogadorId].t += gi.tempo; gst[gi.jogadorId].g += gi.gols;
+  }));
+  const lista = Object.keys(gst).map(id => {
+    const j = jogadores.find(x => x.fid === id);
+    const m = gst[id].t > 0 ? gst[id].g / gst[id].t : 0;
+    return { nome: j ? j.nome : '?', jogos: gst[id].t, gols: gst[id].g, media: m };
+  }).sort((a, b) => (b.jogos - a.jogos) || (a.media - b.media));
+  const el = document.getElementById('body-gol');
+  if (!lista.length) { el.innerHTML = '<div class="empty">Nenhum goleiro registrado</div>'; return; }
+  const rc = ['gold', 'silver', 'bronze'];
+  el.innerHTML = lista.map((l, i) =>
+    '<div class="stat-row"><div class="stat-rank ' + (rc[i] || '') + '">' + (i + 1) + '</div>' +
+    '<div class="stat-info"><div class="stat-name">' + l.nome + '</div></div>' +
+    '<div class="stat-values"><div class="stat-val"><div class="stat-val-num">' + l.jogos + '</div><div class="stat-val-label">Jogos</div></div>' +
+    '<div class="stat-val"><div class="stat-val-num">' + l.gols + '</div><div class="stat-val-label">Sofreu</div></div>' +
+    '<div class="stat-val"><div class="stat-val-num">' + l.media.toFixed(2) + '</div><div class="stat-val-label">Média</div></div></div></div>'
+  ).join('');
+}
+
+function displayCorTime(cor) {
+  if (!cor) return '#555';
+  if (cor === '#111111' || cor === '#000000') return '#333';
+  if (cor === '#dddddd' || cor === '#ffffff') return '#777';
+  return cor;
+}
+
+function renderResultados() {
+  const sorted = [...rodadas].sort((a, b) => b.num - a.num);
+  function buildItem(r) {
+    const temEscalacao = (r.times || []).some(t => (t.jogadores || []).length > 0);
+    const linhas = (r.confrontos || []).map(c => {
+      const t1 = (r.times || []).find(t => t.nome === c.t1);
+      const t2 = (r.times || []).find(t => t.nome === c.t2);
+      const cor1 = t1 ? t1.cor : '#555';
+      const cor2 = t2 ? t2.cor : '#555';
+      const dc1 = displayCorTime(cor1);
+      const dc2 = displayCorTime(cor2);
+      const bg1 = c.p1 > c.p2 ? cor1 : '#555';
+      const bg2 = c.p2 > c.p1 ? cor2 : '#555';
+      return '<div class="res-placar-row">' +
+        '<span class="res-team" style="color:' + dc1 + '">' + c.t1 + '</span>' +
+        '<span class="res-score" style="background:' + bg1 + '">' + c.p1 + '</span>' +
+        '<span class="res-x">x</span>' +
+        '<span class="res-score" style="background:' + bg2 + '">' + c.p2 + '</span>' +
+        '<span class="res-team" style="color:' + dc2 + ';text-align:right">' + c.t2 + '</span></div>';
+    }).join('') || (temEscalacao
+      ? '<div style="color:#bbb;font-size:.8rem;margin-bottom:4px">⏳ Resultado pendente</div>'
+      : '<div style="color:#bbb;font-size:.8rem">Sem dados</div>');
+    const ab = isAdmin
+      ? '<div class="res-actions"><button class="btn-mini" onclick="editRodada(\'' + r.fid + '\')">✏️</button><button class="btn-mini" onclick="delRodada(\'' + r.fid + '\')">🗑️</button></div>'
+      : '';
+    const btnEsc = temEscalacao
+      ? '<div style="margin-top:8px"><button class="btn-ver-esc" onclick="abrirEscalacaoModal(\'' + r.fid + '\')">👕 Ver Escalação</button></div>'
+      : '';
+    return '<div class="res-item">' +
+      '<div class="res-header"><span class="res-round">Rodada ' + r.num + ' — ' + fmtData(r.data) + '</span>' + ab + '</div>' +
+      linhas + btnEsc +
+    '</div>';
+  }
+  const content = sorted.length ? sorted.map(buildItem).join('') : '<div class="empty">Nenhuma rodada</div>';
+  document.getElementById('body-resultados').innerHTML = content;
+  document.getElementById('body-historico').innerHTML = content;
+}
+
+function abrirEscalacaoModal(rodadaFid) {
+  const r = rodadas.find(x => x.fid === rodadaFid);
+  if (!r) return;
+  const posOrder = { G:0, DF:1, MC:2, AT:3 };
+  const posSort = (a, b) => {
+    const pa = posOrder[(a.posicao||'').toUpperCase()] ?? 9;
+    const pb = posOrder[(b.posicao||'').toUpperCase()] ?? 9;
+    return pa - pb || a.nome.localeCompare(b.nome);
+  };
+  document.getElementById('esc-modal-title').textContent = 'Rodada ' + r.num + ' — ' + fmtData(r.data);
+  const body = document.getElementById('esc-modal-body');
+  body.innerHTML = (r.times || []).map(t => {
+    const cor = t.cor || '#555';
+    const dc = displayCorTime(cor);
+    const jogEsc = (t.jogadores || [])
+      .map(id => jogadores.find(j => j.fid === id)).filter(Boolean)
+      .sort(posSort);
+    const lista = jogEsc.length
+      ? '<ul class="esc-list">' + jogEsc.map(j =>
+          '<li><span class="esc-pos-tag">' + (j.posicao||'?') + '</span>' +
+          '<span class="esc-nome">' + j.nome + '</span></li>'
+        ).join('') + '</ul>'
+      : '<p style="color:#bbb;font-size:.82rem;padding:8px 14px">Nenhum escalado</p>';
+    return '<div class="esc-time-bloco">' +
+      '<div class="esc-time-hdr" style="background:' + cor + '22;border-bottom:2px solid ' + cor + '">' +
+        '<div class="esc-time-dot" style="background:' + cor + '"></div>' +
+        '<span class="esc-time-nome" style="color:' + dc + '">' + t.nome + '</span>' +
+        '<span class="esc-time-count">' + jogEsc.length + ' jogadores</span>' +
+      '</div>' + lista +
+    '</div>';
+  }).join('');
+  document.getElementById('modal-esc-rodada').classList.add('show');
+}
+document.getElementById('btn-fechar-esc-modal').onclick = () => {
+  document.getElementById('modal-esc-rodada').classList.remove('show');
+};
+document.getElementById('modal-esc-rodada').onclick = function(e) {
+  if (e.target === this) this.classList.remove('show');
+};
+
+
+// ── Accent color apply
+function applyAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+}
+function applyAppName(name) {
+  const els = ['splash-title', 'login-logo', 'app-header-title'];
+  els.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '⚽ ' + name; });
+  const sub = document.getElementById('login-sub'); if (sub) sub.textContent = name;
+  document.title = name;
+}
+
+// ── Config screen render
+function renderCfgTimes() {
+  const el = document.getElementById('cfg-times-lista');
+  if (!el) return;
+  el.innerHTML = cfgTimes.map((t, i) =>
+    '<div class="cfg-time-row">' +
+      '<input type="color" class="cfg-time-cor" value="' + t.cor + '" data-i="' + i + '">' +
+      '<input class="cfg-time-nome form-input" style="text-transform:none;font-size:.95rem;font-weight:600;letter-spacing:0;font-family:Barlow,sans-serif" value="' + t.nome + '" placeholder="Nome do time" data-i="' + i + '">' +
+      '<button class="cfg-del" data-del="' + i + '">🗑️</button>' +
+    '</div>'
+  ).join('');
+  // Set accent
+  const acc = document.getElementById('cfg-accent');
+  if (acc) acc.value = cfgAccent;
+  // Set app name
+  const nm = document.getElementById('cfg-appname');
+  if (nm) nm.value = cfgAppName;
+  // Bind events
+  el.querySelectorAll('.cfg-time-cor').forEach(inp => {
+    inp.oninput = function() { cfgTimes[+this.dataset.i].cor = this.value; };
+  });
+  el.querySelectorAll('.cfg-time-nome').forEach(inp => {
+    inp.oninput = function() { cfgTimes[+this.dataset.i].nome = this.value; };
+  });
+  el.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = function() { cfgTimes.splice(+this.dataset.del, 1); renderCfgTimes(); };
+  });
+}
+
+document.getElementById('btn-cfg-add-time').onclick = () => {
+  const cores = ['#111111','#dddddd','#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1'];
+  const usadas = cfgTimes.map(t => t.cor);
+  const cor = cores.find(c => !usadas.includes(c)) || '#888888';
+  cfgTimes.push({ nome: 'Novo Time', cor });
+  renderCfgTimes();
+};
+
+document.getElementById('btn-salvar-config').onclick = async () => {
+  if (!isAdmin) { toast('⛔ Apenas admins'); return; }
+  const newName = document.getElementById('cfg-appname').value.trim() || cfgAppName;
+  const newAccent = document.getElementById('cfg-accent').value;
+  // Read latest values from inputs
+  const timesEl = document.getElementById('cfg-times-lista');
+  timesEl.querySelectorAll('.cfg-time-cor').forEach((inp, i) => { if (cfgTimes[i]) cfgTimes[i].cor = inp.value; });
+  timesEl.querySelectorAll('.cfg-time-nome').forEach((inp, i) => { if (cfgTimes[i]) cfgTimes[i].nome = inp.value.trim() || cfgTimes[i].nome; });
+  try {
+    await setDoc(docCfg, { times: cfgTimes, accent: newAccent, appName: newName });
+    cfgAccent = newAccent; cfgAppName = newName;
+    applyAccent(newAccent);
+    applyAppName(newName);
+    toast('✅ Configurações salvas!');
+  } catch (err) { toast('❌ Erro: ' + err.message); }
+};
+
+// Patch addTime to use cfgTimes as defaults
+
+
+// ── Perfil do Atleta
+function renderPerfilAtleta() {
+  if (!isAtleta || !atletaDoc) return;
+  const j = atletaDoc;
+  // Avatar com inicial
+  const ini = (j.nome||'?')[0].toUpperCase();
+  const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setEl('perfil-avatar', ini);
+  setEl('perfil-name', j.nome || '—');
+  setEl('perfil-pos', j.posicao || '—');
+  // Stats
+  const totalRod = rodadas.length;
+  let jogos = 0, gols = 0;
+  rodadas.forEach(r => {
+    if ((r.times||[]).some(t => (t.jogadores||[]).includes(j.fid))) jogos++;
+    (r.gols||[]).forEach(g => { if (g.atletaId === j.fid) gols += g.qtd; });
+  });
+  const pct = totalRod > 0 ? Math.round(jogos / totalRod * 100) : 0;
+  setEl('perfil-jogos', jogos);
+  setEl('perfil-freq', pct + '%');
+  setEl('perfil-gols', gols);
+  // Próximas rodadas (data >= hoje) para confirmar presença
+  const hoje = new Date().toISOString().split('T')[0];
+  const futuras = rodadas.filter(r => r.data >= hoje).sort((a,b) => a.data.localeCompare(b.data));
+  const passadas = rodadas.filter(r => r.data < hoje).sort((a,b) => b.data.localeCompare(a.data)).slice(0, 5);
+  const presEl = document.getElementById('perfil-presencas');
+  if (presEl) {
+    if (!futuras.length) {
+      presEl.innerHTML = '<div class="empty">Nenhuma rodada agendada</div>';
+    } else {
+      presEl.innerHTML = futuras.map(r => {
+        const p = presencas[r.fid];
+        const status = p ? p.status : null;
+        const confirmados = Object.values(presencas).filter(x => x.rodadaFid === r.fid && x.status === 'sim').length;
+        return '<div class="presenca-card">' +
+          '<div class="presenca-hdr">' +
+            '<div class="presenca-rodada">Rodada ' + r.num + '</div>' +
+            '<div class="presenca-data">' + fmtData(r.data) + '</div>' +
+          '</div>' +
+          '<div class="presenca-body">' +
+            '<div class="presenca-status">' +
+              '<div class="status-dot" style="background:' + (status === 'sim' ? '#27ae60' : status === 'nao' ? '#e74c3c' : '#ccc') + '"></div>' +
+              '<span>' + (status === 'sim' ? 'Você confirmou presença!' : status === 'nao' ? 'Você não vai' : 'Aguardando confirmação') + '</span>' +
+            '</div>' +
+            '<div class="presenca-btns">' +
+              '<button class="btn-confirmar' + (status === 'sim' ? ' ativo' : '') + '" onclick="confirmarPresenca(\'' + r.fid + '\',\'sim\')">✅ VOU!</button>' +
+              '<button class="btn-recusar' + (status === 'nao' ? ' ativo' : '') + '" onclick="confirmarPresenca(\'' + r.fid + '\',\'nao\')">❌ NÃO VOU</button>' +
+            '</div>' +
+            '<div class="confirmados-lista"><strong>' + confirmados + ' confirmados</strong></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+  // Histórico
+  const histEl = document.getElementById('perfil-historico');
+  if (histEl) {
+    if (!passadas.length) {
+      histEl.innerHTML = '<div class="empty">Nenhuma rodada passada</div>';
+    } else {
+      histEl.innerHTML = passadas.map(r => {
+        const jogou = (r.times||[]).some(t => (t.jogadores||[]).includes(j.fid));
+        const time = jogou ? (r.times||[]).find(t => (t.jogadores||[]).includes(j.fid)) : null;
+        const golsR = (r.gols||[]).filter(g => g.atletaId === j.fid).reduce((s,g) => s+g.qtd, 0);
+        return '<div class="res-item">' +
+          '<div class="res-header"><span class="res-round">Rodada ' + r.num + ' — ' + fmtData(r.data) + '</span>' +
+            (jogou ? '<span style="color:#27ae60;font-size:.8rem;font-weight:700">✅ Jogou</span>' : '<span style="color:#e74c3c;font-size:.8rem;font-weight:700">❌ Não jogou</span>') +
+          '</div>' +
+          (time ? '<div style="font-size:.85rem;color:#555;margin-top:4px">Time: <strong>' + time.nome + '</strong>' + (golsR > 0 ? ' · ⚽ ' + golsR + ' gol(s)' : '') + '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+  }
+}
+
+async function confirmarPresenca(rodadaFid, status) {
+  if (!atletaDoc) return;
+  const p = presencas[rodadaFid];
+  const r = rodadas.find(x => x.fid === rodadaFid);
+  try {
+    if (p && p.docId) {
+      await setDoc(doc(db, 'presencas', p.docId), { rodadaFid, atletaFid: atletaDoc.fid, nome: atletaDoc.nome, status });
+    } else {
+      await addDoc(collection(db, 'presencas'), { rodadaFid, atletaFid: atletaDoc.fid, nome: atletaDoc.nome, status });
+    }
+    toast(status === 'sim' ? '✅ Presença confirmada!' : '❌ Ausência registrada');
+  } catch(e) { toast('Erro: ' + e.message); }
+}
+window.confirmarPresenca = confirmarPresenca;
+
+// Expõe funções necessárias para onclick inline
+window.editJog = editJog;
+window.abrirEscalacaoModal = abrirEscalacaoModal;
+window.delJog = delJog;
+window.editRodada = editRodada;
+window.delRodada = delRodada;
+
+</script>
+</body>
+</html>
